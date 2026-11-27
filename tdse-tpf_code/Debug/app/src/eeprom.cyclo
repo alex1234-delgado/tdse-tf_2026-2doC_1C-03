@@ -1,0 +1,14 @@
+../app/src/eeprom.c:39:13:EEPROM_CheckRange	3
+../app/src/eeprom.c:61:26:EEPROM_WaitReady	1
+../app/src/eeprom.c:74:13:EEPROM_PutUint16	1
+../app/src/eeprom.c:82:17:EEPROM_GetUint16	1
+../app/src/eeprom.c:89:13:EEPROM_PutUint32	1
+../app/src/eeprom.c:99:17:EEPROM_GetUint32	1
+../app/src/eeprom.c:112:17:EEPROM_CalculateCRC	4
+../app/src/eeprom.c:139:13:EEPROM_ValidateGameData	6
+../app/src/eeprom.c:170:19:EEPROM_Init	1
+../app/src/eeprom.c:179:6:EEPROM_IsReady	1
+../app/src/eeprom.c:191:19:EEPROM_Read	4
+../app/src/eeprom.c:232:19:EEPROM_Write	6
+../app/src/eeprom.c:311:19:EEPROM_SaveGameData	3
+../app/src/eeprom.c:364:19:EEPROM_LoadGameData	8

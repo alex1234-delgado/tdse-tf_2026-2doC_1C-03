@@ -1,0 +1,3 @@
+../app/src/buttons.c:13:6:BUTTONS_Init	4	static
+../app/src/buttons.c:21:6:BUTTONS_IsPausePressed	8	static
+../app/src/buttons.c:26:6:BUTTONS_IsSoundPressed	8	static

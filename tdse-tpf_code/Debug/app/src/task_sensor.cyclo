@@ -1,0 +1,4 @@
+../app/src/task_sensor.c:54:6:task_sensor_init	2
+../app/src/task_sensor.c:74:6:task_sensor_update	3
+../app/src/task_sensor.c:98:13:task_sensor_button_statechart	11
+../app/src/task_sensor.c:194:13:task_sensor_joystick_update	6

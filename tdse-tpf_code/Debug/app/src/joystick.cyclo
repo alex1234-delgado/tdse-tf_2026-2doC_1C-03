@@ -1,0 +1,9 @@
+../app/src/joystick.c:61:17:JOYSTICK_Filter	3
+../app/src/joystick.c:88:27:JOYSTICK_DetectDirection	21
+../app/src/joystick.c:179:13:JOYSTICK_UpdateDirection	4
+../app/src/joystick.c:221:6:JOYSTICK_Init	3
+../app/src/joystick.c:259:6:JOYSTICK_Task	2
+../app/src/joystick.c:288:10:JOYSTICK_GetRawX	1
+../app/src/joystick.c:293:10:JOYSTICK_GetRawY	1
+../app/src/joystick.c:298:20:JOYSTICK_GetDirection	1
+../app/src/joystick.c:303:9:JOYSTICK_IsCentered	1

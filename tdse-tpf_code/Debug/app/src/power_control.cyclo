@@ -1,0 +1,4 @@
+../app/src/power_control.c:9:6:POWER_CONTROL_Init	1
+../app/src/power_control.c:24:6:POWER_CONTROL_Enable	1
+../app/src/power_control.c:35:6:POWER_CONTROL_Disable	1
+../app/src/power_control.c:46:6:POWER_CONTROL_IsEnabled	1

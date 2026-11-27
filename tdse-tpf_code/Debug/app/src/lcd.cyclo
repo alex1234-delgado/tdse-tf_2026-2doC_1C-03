@@ -1,0 +1,13 @@
+../app/src/lcd.c:101:13:LCD_TimeExpired	1
+../app/src/lcd.c:111:13:LCD_WriteNibble	1
+../app/src/lcd.c:154:13:LCD_WriteByte	1
+../app/src/lcd.c:176:13:LCD_SendCommand	1
+../app/src/lcd.c:181:13:LCD_SendData	1
+../app/src/lcd.c:190:13:LCD_SetCursor	2
+../app/src/lcd.c:213:13:LCD_CopyLine	6
+../app/src/lcd.c:247:13:LCD_FindDirtyLine	4
+../app/src/lcd.c:274:6:LCD_Init	3
+../app/src/lcd.c:333:6:LCD_SetLine	1
+../app/src/lcd.c:339:6:LCD_SetScreen	1
+../app/src/lcd.c:351:6:LCD_IsReady	1
+../app/src/lcd.c:360:6:LCD_Task	17

@@ -1,0 +1,9 @@
+../app/src/joystick.c:61:17:JOYSTICK_Filter	24	static
+../app/src/joystick.c:88:27:JOYSTICK_DetectDirection	24	static
+../app/src/joystick.c:179:13:JOYSTICK_UpdateDirection	16	static
+../app/src/joystick.c:221:6:JOYSTICK_Init	8	static
+../app/src/joystick.c:259:6:JOYSTICK_Task	16	static
+../app/src/joystick.c:288:10:JOYSTICK_GetRawX	4	static
+../app/src/joystick.c:293:10:JOYSTICK_GetRawY	4	static
+../app/src/joystick.c:298:20:JOYSTICK_GetDirection	4	static
+../app/src/joystick.c:303:9:JOYSTICK_IsCentered	4	static

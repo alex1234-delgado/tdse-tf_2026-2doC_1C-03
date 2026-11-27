@@ -1,0 +1,10 @@
+../app/src/game.c:34:6:GAME_Init	16	static
+../app/src/game.c:68:6:GAME_Start	16	static
+../app/src/game.c:86:6:GAME_IsOppositeDirection	16	static
+../app/src/game.c:105:6:GAME_SetDirection	16	static
+../app/src/game.c:137:17:GAME_Random	24	static
+../app/src/game.c:155:13:GAME_IsInsideBoard	16	static
+../app/src/game.c:168:13:GAME_IsSnakePosition	24	static
+../app/src/game.c:192:13:GAME_GenerateFood	24	static
+../app/src/game.c:249:12:GAME_Tick	24	static
+../app/src/game.c:365:10:GAME_GetCell	16	static

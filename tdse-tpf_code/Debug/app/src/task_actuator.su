@@ -1,0 +1,8 @@
+../app/src/task_actuator.c:75:6:task_actuator_init	16	static
+../app/src/task_actuator.c:127:6:task_actuator_update	16	static
+../app/src/task_actuator.c:156:13:task_actuator_statechart	24	static
+../app/src/task_actuator.c:240:13:task_actuator_display_game	24	static
+../app/src/task_actuator.c:304:13:task_actuator_display_blank	16	static
+../app/src/task_actuator.c:340:13:task_actuator_update_pixel	16	static
+../app/src/task_actuator.c:355:13:task_actuator_sound_update	24	static
+../app/src/task_actuator.c:425:13:task_actuator_lcd_update	64	static

@@ -1,0 +1,7 @@
+../app/src/buzzer.c:33:17:BUZZER_GetTimerClock	2
+../app/src/buzzer.c:59:13:BUZZER_SetFrequency	5
+../app/src/buzzer.c:108:6:BUZZER_Init	2
+../app/src/buzzer.c:140:6:BUZZER_PlayTone	4
+../app/src/buzzer.c:167:6:BUZZER_Stop	2
+../app/src/buzzer.c:182:6:BUZZER_Task	4
+../app/src/buzzer.c:200:6:BUZZER_IsBusy	1

@@ -1,0 +1,8 @@
+../app/src/app.c:46:13:task_sensor_init_adapter	16	static
+../app/src/app.c:52:13:task_sensor_update_adapter	16	static
+../app/src/app.c:60:13:task_system_init_adapter	16	static
+../app/src/app.c:66:13:task_system_update_adapter	16	static
+../app/src/app.c:74:13:task_actuator_init_adapter	16	static
+../app/src/app.c:80:13:task_actuator_update_adapter	16	static
+../app/src/app.c:169:6:app_init	32	static,ignoring_inline_asm
+../app/src/app.c:225:6:app_update	16	static,ignoring_inline_asm
