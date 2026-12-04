@@ -3,10 +3,9 @@
 
 #include "task_sensor_attribute.h"
 #include "task_sensor_interface.h"
-
+#include <stddef.h>
 #include "task_system_interface.h"
 
-/*#include "buttons.h"*/
 #include "joystick.h"
 
 /* Macros ------------------------------------------------*/
@@ -53,12 +52,9 @@ static void task_sensor_joystick_update(void);
 
 void task_sensor_init(void)
 {
-    uint32_t i;
-
-    // BUTTONS_Init();
     JOYSTICK_Init();
 
-    for (i = 0U; i < TASK_SENSOR_BUTTON_COUNT; i++)
+    for (size_t i = 0; i < TASK_SENSOR_BUTTON_COUNT; i++)
     {
         task_sensor_dta_list[i].tick = 0U;
         task_sensor_dta_list[i].state = ST_BTN_UP;
@@ -73,11 +69,9 @@ void task_sensor_init(void)
 
 void task_sensor_update(void)
 {
-    uint32_t i;
-
     /* Update button Statecharts */
 
-    for (i = 0U; i < TASK_SENSOR_BUTTON_COUNT; i++)
+    for (size_t i = 0; i < TASK_SENSOR_BUTTON_COUNT; i++)
     {
         task_sensor_button_statechart(i);
     }

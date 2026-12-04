@@ -5,4 +5,4 @@
 ../app/src/app.c:74:13:task_actuator_init_adapter	16	static
 ../app/src/app.c:80:13:task_actuator_update_adapter	16	static
 ../app/src/app.c:169:6:app_init	32	static,ignoring_inline_asm
-../app/src/app.c:225:6:app_update	16	static,ignoring_inline_asm
+../app/src/app.c:223:6:app_update	16	static,ignoring_inline_asm

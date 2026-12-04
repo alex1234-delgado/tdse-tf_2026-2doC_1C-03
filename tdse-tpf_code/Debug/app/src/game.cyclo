@@ -5,6 +5,6 @@
 ../app/src/game.c:137:17:GAME_Random	1
 ../app/src/game.c:155:13:GAME_IsInsideBoard	5
 ../app/src/game.c:168:13:GAME_IsSnakePosition	4
-../app/src/game.c:192:13:GAME_GenerateFood	9
-../app/src/game.c:249:12:GAME_Tick	19
-../app/src/game.c:365:10:GAME_GetCell	8
+../app/src/game.c:190:13:GAME_GenerateFood	9
+../app/src/game.c:247:12:GAME_Tick	19
+../app/src/game.c:363:10:GAME_GetCell	8

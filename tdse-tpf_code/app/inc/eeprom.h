@@ -72,6 +72,18 @@ HAL_StatusTypeDef EEPROM_SaveGameData(
 HAL_StatusTypeDef EEPROM_LoadGameData(
     eeprom_game_data_t *game_data);
 
+/* Escritura asíncrona de datos del juego */
+HAL_StatusTypeDef EEPROM_SaveGameDataAsync(
+    const eeprom_game_data_t *game_data);
+
+/* Servicio periódico de la máquina de estados */
+void EEPROM_Task(void);
+
+/* Consulta del estado de escritura */
+bool EEPROM_IsBusy(void);
+
+HAL_StatusTypeDef EEPROM_GetAsyncStatus(void);
+
 #ifdef __cplusplus
 }
 #endif

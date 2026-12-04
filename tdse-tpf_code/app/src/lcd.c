@@ -1,6 +1,7 @@
 
 #include "lcd.h"
 #include "main.h"
+#include <stddef.h>
 
 /*=========================================================
  * CONFIGURACION
@@ -154,10 +155,7 @@ static void LCD_WriteNibble(uint8_t nibble)
 static void LCD_WriteByte(uint8_t data,
                           GPIO_PinState rs)
 {
-    HAL_GPIO_WritePin(D8_GPIO_Port,
-                      D8_Pin,
-                      rs);
-
+    HAL_GPIO_WritePin(D8_GPIO_Port, D8_Pin, rs);
     /*
      * Primero se envia el nibble alto.
      */
@@ -213,7 +211,7 @@ static void LCD_SetCursor(uint8_t row,
 static void LCD_CopyLine(uint8_t row,
                          const char *text)
 {
-    uint8_t column = 0U;
+    uint8_t column = 0;
 
     if (row >= LCD_ROWS)
     {
@@ -273,9 +271,6 @@ static bool LCD_FindDirtyLine(uint8_t *row,
 
 void LCD_Init(void)
 {
-    uint8_t row;
-    uint8_t column;
-
     /*
      * Estados iniciales de las senales.
      */
@@ -306,9 +301,9 @@ void LCD_Init(void)
     /*
      * Inicializa los buffers.
      */
-    for (row = 0U; row < LCD_ROWS; row++)
+    for (size_t row = 0; row < LCD_ROWS; row++)
     {
-        for (column = 0U; column < LCD_COLUMNS; column++)
+        for (size_t column = 0; column < LCD_COLUMNS; column++)
         {
             lcd_buffer[row][column] = ' ';
 

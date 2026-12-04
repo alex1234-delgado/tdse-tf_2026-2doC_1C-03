@@ -1,10 +1,10 @@
 
 #include "main.h"
-
+#include <stddef.h>
 /* Demo includes */
 #include "logger.h"
 #include "dwt.h"
-
+#include <stdbool.h>
 /* Application & Tasks includes */
 #include "board.h"
 #include "app_it.h"
@@ -17,7 +17,7 @@
 
 #define TASK_X_NOE_INI       0ul
 #define TASK_X_LET_INI       0ul
-#define TASK_X_BCET_INI     1000ul
+#define TASK_X_BCET_INI 0xFFFFFFFFUL
 #define TASK_X_WCET_INI       0ul
 
 /********************** typedef ***********************************************/
@@ -168,8 +168,6 @@ static task_dta_t task_dta_list[TASK_QTY];
 
 void app_init(void)
 {
-    uint32_t index;
-
     /* Application information */
 
     LOGGER_INFO(" ");
@@ -201,7 +199,7 @@ void app_init(void)
      * because ACTUATOR accesses SYSTEM information.
      */
 
-    for (index = 0U; index < TASK_QTY; index++)
+    for (size_t index = 0; index < TASK_QTY; index++)
     {
         (*task_init_cfg_list[index].task_init)(
             task_init_cfg_list[index].parameters);
@@ -209,7 +207,7 @@ void app_init(void)
 
     /* Initialize task execution statistics */
 
-    for (index = 0U; index < TASK_QTY; index++)
+    for (size_t index = 0; index < TASK_QTY; index++)
     {
         task_dta_list[index].NOE = TASK_X_NOE_INI;
         task_dta_list[index].LET = TASK_X_LET_INI;
@@ -224,8 +222,6 @@ void app_init(void)
 
 void app_update(void)
 {
-    uint32_t index;
-
     bool b_time_update_required = false;
 
     /* Protect shared resource */
@@ -249,7 +245,7 @@ void app_update(void)
 
         /* Execute tasks in Escrutar-Procesar-Actuar order */
 
-        for (index = 0U; index < TASK_QTY; index++)
+        for (size_t index = 0; index < TASK_QTY; index++)
         {
             cycle_counter_reset();
 

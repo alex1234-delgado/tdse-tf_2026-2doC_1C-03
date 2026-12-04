@@ -5,4 +5,4 @@
 ../app/src/app.c:74:13:task_actuator_init_adapter	1
 ../app/src/app.c:80:13:task_actuator_update_adapter	1
 ../app/src/app.c:169:6:app_init	3
-../app/src/app.c:225:6:app_update	7
+../app/src/app.c:223:6:app_update	7

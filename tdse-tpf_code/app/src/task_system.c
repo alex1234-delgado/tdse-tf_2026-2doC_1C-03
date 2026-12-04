@@ -62,6 +62,8 @@ static void task_system_start_game(void);
 static void task_system_game_update(void);
 
 static void task_system_update_records(void);
+
+static void task_system_storage_update(void);
 /* ---------------------------------------------------------
  * Datos persistentes del juego
  * --------------------------------------------------------- */
@@ -70,9 +72,67 @@ static eeprom_game_data_t persistent_data;
 
 static bool eeprom_available;
 static bool storage_update_pending;
+static bool storage_write_in_progress;
 
 static void task_system_load_persistent_data(void);
 static void task_system_set_default_data(void);
+static void task_system_toggle_sound(void);
+
+
+static void task_system_storage_update(void)
+{
+    HAL_StatusTypeDef status;
+
+    /* Avanzar la máquina de estados de la EEPROM */
+    EEPROM_Task();
+
+    /*
+     * Comprobar si una escritura finalizó.
+     */
+    if (storage_write_in_progress && !EEPROM_IsBusy())
+    {
+        status = EEPROM_GetAsyncStatus();
+
+        storage_write_in_progress = false;
+
+        /* Si falló, conservar la actualización pendiente */
+        if (status != HAL_OK)
+        {
+            storage_update_pending = true;
+        }
+    }
+
+    /*
+     * No intentar escribir si la EEPROM no está disponible.
+     */
+    if (!eeprom_available)
+    {
+        return;
+    }
+
+    /* No hay datos pendientes */
+    if (!storage_update_pending)
+    {
+        return;
+    }
+
+    /* No iniciar otra escritura si hay una en curso */
+    if (storage_write_in_progress || EEPROM_IsBusy())
+    {
+        return;
+    }
+
+    /*
+     * Iniciar escritura asíncrona.
+     */
+    status = EEPROM_SaveGameDataAsync(&persistent_data);
+
+    if (status == HAL_OK)
+    {
+        storage_update_pending = false;
+        storage_write_in_progress = true;
+    }
+}
 
 /* ---------------------------------------------------------
  * Inicialización de la cola de eventos
@@ -197,6 +257,7 @@ void task_system_update(void)
     {
         task_system_game_update();
     }
+    task_system_storage_update();
 }
 
 
@@ -223,7 +284,16 @@ static void task_system_process_events(void)
     }
 }
 
+static void task_system_toggle_sound(void)
+{
+    task_system_dta.sound_enabled =
+        !task_system_dta.sound_enabled;
 
+    persistent_data.settings.sound_enabled =
+        task_system_dta.sound_enabled;
+
+    storage_update_pending = true;
+}
 /* ---------------------------------------------------------
  * Máquina de estados principal
  * --------------------------------------------------------- */
@@ -244,8 +314,7 @@ static void task_system_statechart(task_system_ev_t event)
             }
             else if (event == EV_SYS_SOUND_PRESSED)
             {
-                task_system_dta.sound_enabled =
-                    !task_system_dta.sound_enabled;
+            	task_system_toggle_sound();
             }
 
             break;
@@ -264,8 +333,7 @@ static void task_system_statechart(task_system_ev_t event)
             }
             else if (event == EV_SYS_SOUND_PRESSED)
             {
-                task_system_dta.sound_enabled =
-                    !task_system_dta.sound_enabled;
+            	task_system_toggle_sound();
             }
             else
             {
@@ -288,8 +356,7 @@ static void task_system_statechart(task_system_ev_t event)
             }
             else if (event == EV_SYS_SOUND_PRESSED)
             {
-                task_system_dta.sound_enabled =
-                    !task_system_dta.sound_enabled;
+            	task_system_toggle_sound();
             }
 
             break;
@@ -307,8 +374,7 @@ static void task_system_statechart(task_system_ev_t event)
             }
             else if (event == EV_SYS_SOUND_PRESSED)
             {
-                task_system_dta.sound_enabled =
-                    !task_system_dta.sound_enabled;
+            	task_system_toggle_sound();
             }
 
             break;
@@ -501,6 +567,7 @@ static void task_system_load_persistent_data(void)
 {
     eeprom_available = false;
     storage_update_pending = false;
+    storage_write_in_progress = false;
 
     /* Comprobar si la EEPROM responde */
     if (EEPROM_Init() != HAL_OK)

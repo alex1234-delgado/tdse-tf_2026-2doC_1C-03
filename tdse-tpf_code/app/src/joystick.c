@@ -190,16 +190,19 @@ static void JOYSTICK_UpdateDirection(void)
     if (detected != candidate_direction)
     {
         candidate_direction = detected;
-        candidate_elapsed_ms = 0U;
+        candidate_elapsed_ms = JOYSTICK_TASK_PERIOD_MS;
     }
     else
     {
-        if (candidate_elapsed_ms <
-            JOYSTICK_VALIDATION_TIME_MS)
+        if (candidate_elapsed_ms < JOYSTICK_VALIDATION_TIME_MS)
         {
-            candidate_elapsed_ms +=
-                JOYSTICK_TASK_PERIOD_MS;
+            candidate_elapsed_ms += JOYSTICK_TASK_PERIOD_MS;
         }
+    }
+
+    if (candidate_elapsed_ms >= JOYSTICK_VALIDATION_TIME_MS)
+    {
+        direction = candidate_direction;
     }
 
     /*

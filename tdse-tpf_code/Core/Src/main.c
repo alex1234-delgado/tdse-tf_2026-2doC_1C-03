@@ -433,7 +433,7 @@ static void MX_GPIO_Init(void)
   __HAL_RCC_GPIOB_CLK_ENABLE();
 
   /*Configure GPIO pin Output Level */
-  HAL_GPIO_WritePin(CN_FUENTE_GPIO_Port, CN_FUENTE_Pin, GPIO_PIN_SET);
+  HAL_GPIO_WritePin(CN_FUENTE_GPIO_Port, CN_FUENTE_Pin, GPIO_PIN_RESET);
 
   /*Configure GPIO pin Output Level */
   HAL_GPIO_WritePin(GPIOA, selection_sc_Pin|D7_Pin|D8_Pin, GPIO_PIN_RESET);

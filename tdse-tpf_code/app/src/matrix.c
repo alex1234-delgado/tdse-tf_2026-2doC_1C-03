@@ -1,5 +1,6 @@
-    #include "matrix.h"
-    #include "main.h"
+#include "matrix.h"
+#include "main.h"
+#include <stddef.h>
 
     /*==========================================================
      * CONFIGURACION
@@ -93,7 +94,6 @@
         MATRIX_SendCommand(MAX7219_REG_INTENSITY,
                            MATRIX_DEFAULT_BRIGHTNESS);
 
-        MATRIX_SendCommand(MAX7219_REG_SHUTDOWN, 0x01);
     }
 
 
@@ -102,9 +102,7 @@
      */
     static void MATRIX_ClearDevices(void)
     {
-        uint8_t row;
-
-        for (row = 0; row < MATRIX_ROWS; row++)
+        for (size_t row = 0; row < MATRIX_ROWS; row++)
         {
             MATRIX_SendCommand(MAX7219_REG_DIGIT0 + row, 0x00);
         }
@@ -120,15 +118,12 @@
      */
     void MATRIX_Init(void)
     {
-        uint8_t row;
-        uint8_t col;
-
         /* Inicializar buffer logico */
-        for (row = 0U; row < MATRIX_ROWS; row++)
+        for (size_t row = 0; row < MATRIX_ROWS; row++)
         {
-            for (col = 0U; col < MATRIX_COLS; col++)
+            for (size_t col = 0; col < MATRIX_COLS; col++)
             {
-                matrix_buffer[row][col] = 0U;
+                matrix_buffer[row][col] = 0;
             }
         }
 
@@ -137,6 +132,8 @@
 
         /* Limpiar registros fisicos */
         MATRIX_ClearDevices();
+
+        MATRIX_SendCommand(MAX7219_REG_SHUTDOWN, 0x01);
     }
 
     /*
@@ -144,14 +141,11 @@
      */
     void MATRIX_Clear(void)
     {
-        uint8_t row;
-        uint8_t col;
-
-        for (row = 0U; row < MATRIX_ROWS; row++)
+        for (size_t row = 0; row < MATRIX_ROWS; row++)
         {
-            for (col = 0U; col < MATRIX_COLS; col++)
+            for (size_t col = 0; col < MATRIX_COLS; col++)
             {
-                matrix_buffer[row][col] = 0U;
+                matrix_buffer[row][col] = 0;
             }
         }
 
@@ -198,17 +192,15 @@
      */
     void MATRIX_Update(void)
     {
-        uint8_t row;
-        uint8_t col;
         uint8_t far_data;
         uint8_t near_data;
 
-        for (row = 0U; row < MATRIX_ROWS; row++)
+        for (size_t row = 0; row < MATRIX_ROWS; row++)
         {
             far_data = 0U;
             near_data = 0U;
 
-            for (col = 0U; col < 8U; col++)
+            for (size_t col = 0; col < 8U; col++)
             {
                 if (matrix_buffer[row][col] != 0U)
                 {

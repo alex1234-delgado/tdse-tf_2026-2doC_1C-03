@@ -170,9 +170,7 @@ static bool GAME_IsSnakePosition(const GameData *game,
                                  uint8_t col,
                                  uint16_t segments_to_check)
 {
-    uint16_t i;
-
-    for (i = 0U; i < segments_to_check; i++)
+    for (size_t i = 0; i < segments_to_check; i++)
     {
         if ((game->snake[i].row == row) &&
             (game->snake[i].col == col))

@@ -22,6 +22,17 @@
 #define EEPROM_I2C_TIMEOUT       10U
 #define EEPROM_READY_TIMEOUT     5U
 
+#define EEPROM_WRITE_CYCLE_MS    6U
+
+typedef enum
+{
+    EEPROM_ASYNC_IDLE = 0,
+    EEPROM_ASYNC_START_PAGE,
+    EEPROM_ASYNC_WAIT_TX,
+    EEPROM_ASYNC_WAIT_WRITE
+
+} eeprom_async_state_t;
+
 /* ============================================================
  * DATOS EXTERNOS
  * ============================================================ */
@@ -65,6 +76,27 @@ static HAL_StatusTypeDef EEPROM_WaitReady(void)
                                  1U,
                                  EEPROM_READY_TIMEOUT);
 }
+
+/* Estado de escritura asíncrona */
+static volatile eeprom_async_state_t eeprom_async_state = EEPROM_ASYNC_IDLE;
+
+static volatile bool eeprom_async_busy = false;
+
+static volatile bool eeprom_async_tx_complete = false;
+static volatile bool eeprom_async_error = false;
+
+static HAL_StatusTypeDef eeprom_async_status = HAL_OK;
+
+/* Buffer permanente para la transferencia I2C */
+static uint8_t eeprom_async_buffer[EEPROM_GAME_DATA_SIZE];
+
+/* Control de transferencia */
+static uint16_t eeprom_async_address;
+static uint16_t eeprom_async_offset;
+static uint16_t eeprom_async_remaining;
+static uint16_t eeprom_async_chunk;
+
+static uint32_t eeprom_async_write_tick;
 
 
 /* ============================================================
@@ -159,6 +191,50 @@ static bool EEPROM_ValidateGameData(
     return true;
 }
 
+static void EEPROM_SerializeGameData(
+    const eeprom_game_data_t *game_data,
+    uint8_t *buffer)
+{
+    uint16_t crc;
+
+    /* Identificador */
+    EEPROM_PutUint32(&buffer[0], EEPROM_GAME_MAGIC);
+
+    /* Version */
+    buffer[4] = EEPROM_GAME_VERSION;
+
+    /* Configuracion */
+    buffer[5] = game_data->settings.difficulty;
+
+    EEPROM_PutUint16(
+        &buffer[6],
+        game_data->settings.speed_ms
+    );
+
+    buffer[8] =
+        game_data->settings.sound_enabled ? 1U : 0U;
+
+    /* Estadisticas */
+    EEPROM_PutUint16(
+        &buffer[9],
+        game_data->records.high_score
+    );
+
+    EEPROM_PutUint16(
+        &buffer[11],
+        game_data->records.last_score
+    );
+
+    EEPROM_PutUint32(
+        &buffer[13],
+        game_data->records.games_played
+    );
+
+    /* CRC */
+    crc = EEPROM_CalculateCRC(buffer, 17U);
+
+    EEPROM_PutUint16(&buffer[17], crc);
+}
 /* ============================================================
  * FUNCIONES PUBLICAS
  * ============================================================ */
@@ -169,15 +245,37 @@ static bool EEPROM_ValidateGameData(
  */
 HAL_StatusTypeDef EEPROM_Init(void)
 {
-    return EEPROM_WaitReady();
-}
+    HAL_StatusTypeDef status;
 
+    if (eeprom_async_busy)
+    {
+        return HAL_BUSY;
+    }
+
+    status = EEPROM_WaitReady();
+
+    if (status == HAL_OK)
+    {
+        eeprom_async_state = EEPROM_ASYNC_IDLE;
+
+        eeprom_async_tx_complete = false;
+        eeprom_async_error = false;
+
+        eeprom_async_status = HAL_OK;
+    }
+
+    return status;
+}
 
 /*
  * Consulta si la EEPROM responde en el bus.
  */
 bool EEPROM_IsReady(void)
 {
+	if (eeprom_async_busy){
+	        return false;
+	}
+
     return (EEPROM_WaitReady() == HAL_OK);
 }
 
@@ -193,6 +291,10 @@ HAL_StatusTypeDef EEPROM_Read(uint16_t address,
                               uint16_t size)
 {
     HAL_StatusTypeDef status;
+    if (eeprom_async_busy)
+    {
+        return HAL_BUSY;
+    }
 
     if (data == NULL)
     {
@@ -238,6 +340,11 @@ HAL_StatusTypeDef EEPROM_Write(uint16_t address,
     uint16_t bytes_to_write;
     uint16_t page_remaining;
     uint16_t remaining;
+
+    if (eeprom_async_busy)
+    {
+        return HAL_BUSY;
+    }
 
     if (data == NULL)
     {
@@ -312,50 +419,20 @@ HAL_StatusTypeDef EEPROM_SaveGameData(
     const eeprom_game_data_t *game_data)
 {
     uint8_t buffer[EEPROM_GAME_DATA_SIZE];
-    uint16_t crc;
-    uint32_t magic;
 
     if (!EEPROM_ValidateGameData(game_data))
     {
         return HAL_ERROR;
     }
 
-    magic = EEPROM_GAME_MAGIC;
+    EEPROM_SerializeGameData(game_data, buffer);
 
-    /* Identificador */
-    EEPROM_PutUint32(&buffer[0], magic);
-
-    /* Version */
-    buffer[4] = EEPROM_GAME_VERSION;
-
-    /* Configuracion */
-    buffer[5] = game_data->settings.difficulty;
-
-    EEPROM_PutUint16(&buffer[6],
-                     game_data->settings.speed_ms);
-
-    buffer[8] = game_data->settings.sound_enabled ? 1U : 0U;
-
-    /* Estadisticas */
-    EEPROM_PutUint16(&buffer[9],
-                     game_data->records.high_score);
-
-    EEPROM_PutUint16(&buffer[11],
-                     game_data->records.last_score);
-
-    EEPROM_PutUint32(&buffer[13],
-                     game_data->records.games_played);
-
-    /* CRC */
-    crc = EEPROM_CalculateCRC(buffer, 17U);
-
-    EEPROM_PutUint16(&buffer[17], crc);
-
-    return EEPROM_Write(EEPROM_GAME_ADDRESS,
-                        buffer,
-                        EEPROM_GAME_DATA_SIZE);
+    return EEPROM_Write(
+        EEPROM_GAME_ADDRESS,
+        buffer,
+        EEPROM_GAME_DATA_SIZE
+    );
 }
-
 
 /* ============================================================
  * RECUPERAR DATOS DEL JUEGO
@@ -440,4 +517,194 @@ HAL_StatusTypeDef EEPROM_LoadGameData(
     }
 
     return HAL_OK;
+}
+
+HAL_StatusTypeDef EEPROM_SaveGameDataAsync(
+    const eeprom_game_data_t *game_data)
+{
+    if (!EEPROM_ValidateGameData(game_data))
+    {
+        return HAL_ERROR;
+    }
+
+    if (eeprom_async_busy)
+    {
+        return HAL_BUSY;
+    }
+
+    /* Copiar y serializar los datos al buffer permanente */
+    EEPROM_SerializeGameData(
+        game_data,
+        eeprom_async_buffer
+    );
+
+    /* Inicializar la transferencia */
+    eeprom_async_address = EEPROM_GAME_ADDRESS;
+    eeprom_async_offset = 0U;
+    eeprom_async_remaining = EEPROM_GAME_DATA_SIZE;
+    eeprom_async_chunk = 0U;
+
+    eeprom_async_tx_complete = false;
+    eeprom_async_error = false;
+
+    eeprom_async_status = HAL_BUSY;
+
+    eeprom_async_busy = true;
+    eeprom_async_state = EEPROM_ASYNC_START_PAGE;
+
+    return HAL_OK;
+}
+
+void EEPROM_Task(void)
+{
+    HAL_StatusTypeDef status;
+    uint16_t page_remaining;
+
+    if (!eeprom_async_busy)
+    {
+        return;
+    }
+
+    switch (eeprom_async_state)
+    {
+    case EEPROM_ASYNC_START_PAGE:
+
+        /* Calcular espacio restante de la pagina */
+        page_remaining =
+            EEPROM_PAGE_SIZE -
+            (eeprom_async_address % EEPROM_PAGE_SIZE);
+
+        /* Calcular cantidad de bytes de esta escritura */
+        eeprom_async_chunk =
+            (eeprom_async_remaining < page_remaining) ?
+            eeprom_async_remaining : page_remaining;
+
+        eeprom_async_tx_complete = false;
+        eeprom_async_error = false;
+
+        /*
+         * Preparar el estado antes de iniciar I2C.
+         * La interrupcion puede ejecutarse durante la transferencia.
+         */
+        eeprom_async_state = EEPROM_ASYNC_WAIT_TX;
+
+        status = HAL_I2C_Mem_Write_IT(
+            &hi2c1,
+            EEPROM_I2C_ADDRESS,
+            eeprom_async_address,
+            I2C_MEMADD_SIZE_16BIT,
+            &eeprom_async_buffer[eeprom_async_offset],
+            eeprom_async_chunk
+        );
+
+        if (status != HAL_OK)
+        {
+            if (status == HAL_BUSY)
+            {
+                /* Reintentar en la siguiente actualizacion */
+                eeprom_async_state = EEPROM_ASYNC_START_PAGE;
+            }
+            else
+            {
+                eeprom_async_status = status;
+                eeprom_async_busy = false;
+                eeprom_async_state = EEPROM_ASYNC_IDLE;
+            }
+        }
+
+        break;
+
+
+        case EEPROM_ASYNC_WAIT_TX:
+
+            if (eeprom_async_error)
+            {
+                eeprom_async_status = HAL_ERROR;
+                eeprom_async_busy = false;
+                eeprom_async_state = EEPROM_ASYNC_IDLE;
+            }
+            else if (eeprom_async_tx_complete)
+            {
+                /* Comienza el ciclo interno de escritura */
+                eeprom_async_write_tick = HAL_GetTick();
+
+                eeprom_async_state = EEPROM_ASYNC_WAIT_WRITE;
+            }
+
+            break;
+
+
+        case EEPROM_ASYNC_WAIT_WRITE:
+
+            /*
+             * Esperar sin bloquear el procesador.
+             * Se utiliza un margen sobre los 5 ms maximos.
+             */
+            if ((uint32_t)(HAL_GetTick() -
+                           eeprom_async_write_tick) >=
+                EEPROM_WRITE_CYCLE_MS)
+            {
+                /* Actualizar posicion */
+                eeprom_async_address += eeprom_async_chunk;
+                eeprom_async_offset += eeprom_async_chunk;
+                eeprom_async_remaining -= eeprom_async_chunk;
+
+                if (eeprom_async_remaining > 0U)
+                {
+                    /* Quedan datos por escribir */
+                    eeprom_async_state = EEPROM_ASYNC_START_PAGE;
+                }
+                else
+                {
+                    /* Escritura completada */
+                    eeprom_async_status = HAL_OK;
+                    eeprom_async_busy = false;
+                    eeprom_async_state = EEPROM_ASYNC_IDLE;
+                }
+            }
+
+            break;
+
+
+        case EEPROM_ASYNC_IDLE:
+        default:
+
+            eeprom_async_status = HAL_ERROR;
+            eeprom_async_busy = false;
+            eeprom_async_state = EEPROM_ASYNC_IDLE;
+
+            break;
+    }
+}
+
+void HAL_I2C_MemTxCpltCallback(I2C_HandleTypeDef *hi2c)
+{
+    if ((hi2c == &hi2c1) &&
+        eeprom_async_busy &&
+        (eeprom_async_state == EEPROM_ASYNC_WAIT_TX))
+    {
+        eeprom_async_tx_complete = true;
+    }
+}
+
+
+void HAL_I2C_ErrorCallback(I2C_HandleTypeDef *hi2c)
+{
+    if ((hi2c == &hi2c1) &&
+        eeprom_async_busy &&
+        (eeprom_async_state == EEPROM_ASYNC_WAIT_TX))
+    {
+        eeprom_async_error = true;
+    }
+}
+
+bool EEPROM_IsBusy(void)
+{
+    return eeprom_async_busy;
+}
+
+
+HAL_StatusTypeDef EEPROM_GetAsyncStatus(void)
+{
+    return eeprom_async_status;
 }

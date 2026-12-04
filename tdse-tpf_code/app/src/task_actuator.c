@@ -10,6 +10,7 @@
 #include "lcd.h"
 #include <stdio.h>
 #include <string.h>
+#include <stddef.h>
 
 /* ---------------------------------------------------------
  * Configuración
@@ -38,7 +39,7 @@ static uint16_t task_actuator_last_score = 0U;
  * --------------------------------------------------------- */
 
 task_actuator_dta_t task_actuator_dta;
-
+static uint8_t task_actuator_frame[GAME_ROWS][GAME_COLS];
 
 /* ---------------------------------------------------------
  * Declaración de funciones privadas
@@ -77,9 +78,6 @@ void task_actuator_init(void)
 	POWER_CONTROL_Init();
 
 	POWER_CONTROL_Enable();
-    uint32_t row;
-    uint32_t col;
-
     /* Inicializar matriz MAX7219 */
     MATRIX_Init();
 
@@ -108,11 +106,11 @@ void task_actuator_init(void)
         task_system_is_sound_enabled();
 
     /* La matriz se encuentra inicialmente apagada */
-    for (row = 0U; row < GAME_ROWS; row++)
+    for (size_t row = 0; row < GAME_ROWS; row++)
     {
-        for (col = 0U; col < GAME_COLS; col++)
+        for (size_t col = 0; col < GAME_COLS; col++)
         {
-            task_actuator_dta.last_frame[row][col] = 0U;
+            task_actuator_dta.last_frame[row][col] = 0;
         }
     }
 }
@@ -237,14 +235,9 @@ static void task_actuator_statechart(task_system_st_t system_state)
  * Representación del juego en la matriz
  * --------------------------------------------------------- */
 
+
 static void task_actuator_display_game(const GameData *game)
 {
-    uint8_t row;
-    uint8_t col;
-
-    GameCell cell;
-    uint8_t pixel;
-
     bool frame_changed = false;
 
     if (game == NULL)
@@ -253,41 +246,55 @@ static void task_actuator_display_game(const GameData *game)
         return;
     }
 
-    for (row = 0U; row < GAME_ROWS; row++)
+    /* Limpiar el framebuffer */
+    memset(task_actuator_frame, 0,
+           sizeof(task_actuator_frame));
+
+    /* Dibujar todos los segmentos de la serpiente */
+    for (size_t i = 0; i < game->length; i++)
     {
-        for (col = 0U; col < GAME_COLS; col++)
+        uint8_t row = game->snake[i].row;
+        uint8_t col = game->snake[i].col;
+
+        if ((row < GAME_ROWS) && (col < GAME_COLS))
         {
-            cell = GAME_GetCell(game, row, col);
+            task_actuator_frame[row][col] = 1U;
+        }
+    }
 
-            /*
-             * La matriz es monocromática:
-             * tanto la serpiente como la comida se encienden.
-             */
-            if ((cell == GAME_CELL_SNAKE) ||
-                (cell == GAME_CELL_FOOD))
-            {
-                pixel = 1U;
-            }
-            else
-            {
-                pixel = 0U;
-            }
+    /* Dibujar la comida */
+    if ((game->status != GAME_STATUS_WON) &&
+        (game->food.row < GAME_ROWS) &&
+        (game->food.col < GAME_COLS))
+    {
+        task_actuator_frame[game->food.row]
+                           [game->food.col] = 1U;
+    }
 
+    /* Comparar con el último frame y actualizar cambios */
+    for (size_t row = 0U; row < GAME_ROWS; row++)
+    {
+        for (size_t col = 0U; col < GAME_COLS; col++)
+        {
             if ((!task_actuator_dta.frame_valid) ||
-                (task_actuator_dta.last_frame[row][col] != pixel))
+                (task_actuator_dta.last_frame[row][col] !=
+                 task_actuator_frame[row][col]))
             {
-                task_actuator_update_pixel(row, col, pixel);
+                task_actuator_update_pixel(
+                    (uint8_t)row,
+                    (uint8_t)col,
+                    task_actuator_frame[row][col]
+                );
 
-                task_actuator_dta.last_frame[row][col] = pixel;
+                task_actuator_dta.last_frame[row][col] =
+                    task_actuator_frame[row][col];
 
                 frame_changed = true;
             }
         }
     }
 
-    /*
-     * Enviar los cambios al hardware una sola vez.
-     */
+    /* Transmitir una sola vez si hubo cambios */
     if (frame_changed)
     {
         MATRIX_Update();
@@ -303,21 +310,18 @@ static void task_actuator_display_game(const GameData *game)
 
 static void task_actuator_display_blank(void)
 {
-    uint8_t row;
-    uint8_t col;
+	bool frame_changed = false;
 
-    bool frame_changed = false;
-
-    for (row = 0U; row < GAME_ROWS; row++)
+    for (size_t row = 0; row < GAME_ROWS; row++)
     {
-        for (col = 0U; col < GAME_COLS; col++)
+        for (size_t col = 0; col < GAME_COLS; col++)
         {
             if ((!task_actuator_dta.frame_valid) ||
-                (task_actuator_dta.last_frame[row][col] != 0U))
+                (task_actuator_dta.last_frame[row][col] != 0))
             {
-                task_actuator_update_pixel(row, col, 0U);
+                task_actuator_update_pixel(row, col, 0);
 
-                task_actuator_dta.last_frame[row][col] = 0U;
+                task_actuator_dta.last_frame[row][col] = 0;
 
                 frame_changed = true;
             }
@@ -341,7 +345,7 @@ static void task_actuator_update_pixel(uint8_t row,
                                        uint8_t col,
                                        uint8_t pixel)
 {
-    if (pixel != 0U)
+    if (pixel != 0)
     {
         MATRIX_SetPixel(row, col, MATRIX_LED_ON);
     }
@@ -429,7 +433,7 @@ static void task_actuator_lcd_update(task_system_st_t system_state)
     char line0[LCD_COLUMNS + 1U];
     char line1[LCD_COLUMNS + 1U];
 
-    uint16_t current_score = 0U;
+    uint16_t current_score = 0;
 
     game = task_system_get_game_data();
 
