@@ -30,7 +30,7 @@ Se detallan los requisitos establecidos en la especificación inicial, indicando
 
 | Req ID | Descripción | Estado |
 |---|---|:---:|
-| RF01 | El sistema representará una serpiente y una fruta dentro de un área de juego de 8 × 8 posiciones. | 🟢 |
+| RF01 | El sistema representará una serpiente y una fruta dentro de un área de juego de 8 × 16 posiciones. | 🟢 |
 | RF03 | La serpiente avanzará automáticamente con una velocidad determinada por el nivel de dificultad. | 🟢 |
 | RF04 | Cuando la serpiente alcance la fruta, aumentará su longitud y el puntaje se incrementará en una unidad. | 🟢 |
 | RF05 | Luego de recolectar una fruta, el sistema generará una nueva posición válida para ella. | 🟢 |
