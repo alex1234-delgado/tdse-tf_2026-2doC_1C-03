@@ -7,11 +7,11 @@
  * CONFIGURACION
  *=========================================================*/
 
-#define LCD_INIT_POWER_DELAY_MS       50U
-#define LCD_INIT_DELAY_1_MS            5U
-#define LCD_INIT_DELAY_2_MS            1U
-#define LCD_COMMAND_DELAY_MS           1U
-#define LCD_CLEAR_DELAY_MS             2U
+#define LCD_INIT_POWER_DELAY_MS      100U
+#define LCD_INIT_DELAY_1_MS            6U
+#define LCD_INIT_DELAY_2_MS            2U
+#define LCD_COMMAND_DELAY_MS           2U
+#define LCD_CLEAR_DELAY_MS             4U
 
 #define LCD_RS_INSTRUCTION             GPIO_PIN_RESET
 #define LCD_RS_DATA                    GPIO_PIN_SET
@@ -105,6 +105,30 @@ static bool LCD_TimeExpired(uint32_t current,
     return ((int32_t)(current - target) >= 0);
 }
 
+/*
+ * Retardo corto en microsegundos usando DWT (sin reiniciar CYCCNT)
+ * para cumplir los tiempos de pulso Enable (PW_EH >= 450 ns, t_cycE >= 1 us)
+ * del controlador HD44780 a 64 MHz.
+ */
+static void LCD_DelayUs(uint32_t us)
+{
+    uint32_t cycles = (SystemCoreClock / 1000000U) * us;
+
+    if ((DWT->CTRL & DWT_CTRL_CYCCNTENA_Msk) != 0U)
+    {
+        uint32_t start = DWT->CYCCNT;
+        while ((uint32_t)(DWT->CYCCNT - start) < cycles)
+        {
+        }
+    }
+    else
+    {
+        for (volatile uint32_t i = 0U; i < (cycles / 4U); i++)
+        {
+        }
+    }
+}
+
 /*=========================================================
  * ESCRITURA DE NIBBLE
  *=========================================================*/
@@ -136,16 +160,22 @@ static void LCD_WriteNibble(uint8_t nibble)
                       (nibble & 0x08U) ?
                       GPIO_PIN_SET : GPIO_PIN_RESET);
 
+    LCD_DelayUs(1U);
+
     /*
-     * Pulso de habilitacion.
+     * Pulso de habilitacion (>= 450 ns requerido por HD44780).
      */
     HAL_GPIO_WritePin(D9_GPIO_Port,
                       D9_Pin,
                       LCD_ENABLE_HIGH);
 
+    LCD_DelayUs(2U);
+
     HAL_GPIO_WritePin(D9_GPIO_Port,
                       D9_Pin,
                       LCD_ENABLE_LOW);
+
+    LCD_DelayUs(2U);
 }
 
 /*=========================================================
@@ -156,6 +186,7 @@ static void LCD_WriteByte(uint8_t data,
                           GPIO_PinState rs)
 {
     HAL_GPIO_WritePin(D8_GPIO_Port, D8_Pin, rs);
+    LCD_DelayUs(1U);
     /*
      * Primero se envia el nibble alto.
      */
