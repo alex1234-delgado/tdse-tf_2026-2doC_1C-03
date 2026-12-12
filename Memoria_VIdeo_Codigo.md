@@ -16,7 +16,7 @@ Videojuego embebido desarrollado sobre **NUCLEO-F103RB** (`STM32F103RB`), con jo
 | Paredes, Fabian      | 113724     |
 | Laime, Kevin         | 111621     |
 
-*Docente:* A completar · *Tutor:* A completar · *Curso-Grupo:* 1C-03 · *Fecha:* 2.º cuatrimestre 2026
+*Docente:* Juan Manuel Cruz · *Curso-Grupo:* 1C-03 · *Fecha:* 2.º cuatrimestre 2026
 
 *Trabajo realizado en la Ciudad Autónoma de Buenos Aires.*
 
@@ -48,7 +48,7 @@ El hardware y firmware definitivo integran:
 - **Audio y control:** buzzer piezoeléctrico por **PWM** (`TIM2_CH2`), pulsadores `PAUSE` y `SOUND` con antirrebote por software, y habilitación de fuente externa (`CN_FUENTE`).
 - **Persistencia:** memoria **EEPROM AT24C256C** por **I²C1** (`PB8`/`PB9`) con CRC-16 y escritura asíncrona por páginas.
 
-El firmware está escrito en C *bare-metal* (sin RTOS), mediante un *super-loop* sincronizado cada 1 ms por `SysTick` bajo el patrón **Escrutar–Procesar–Actuar**. Permanecen **a completar** en firmware/integración: el menú de configuración (`TASK_SYSTEM_STATE_SETUP`), los LEDs indicadores externos (`RF22`), la comunicación Bluetooth con **HM-10** (`RF20–RF21`), la documentación fotográfica del montaje y las mediciones de laboratorio.
+El firmware está escrito en C *bare-metal* (sin RTOS), mediante un *super-loop* sincronizado cada 1 ms por `SysTick` bajo el patrón **Escrutar–Procesar–Actuar**. Permanecen **a completar**: el menú de configuración (`TASK_SYSTEM_STATE_SETUP`), los LEDs indicadores externos (`RF22`), la comunicación Bluetooth con **HM-10** (`RF20–RF21`), el esquemático eléctrico definitivo, el video y las mediciones/ensayos de laboratorio.
 
 ### 1.2 Alternativas, antecedentes y evolución respecto a la propuesta
 
@@ -83,7 +83,8 @@ La Tabla 2.1 resume los requisitos funcionales (RF) y no funcionales (RNF), dife
 | RF20–RF21 | Telemetría y comandos por Bluetooth (HM-10). | 🟡 / 🔴 | **A completar** (`USART2` inicializado en `main.c`). | A completar |
 | RF22 | Señalizar estados mediante LEDs indicadores externos. | 🟡 | **A completar** (no asignados en firmware). | A completar |
 | RNF01–07, 09 | Firmware modular en C sin RTOS, *super-loop* 1 ms, no bloqueante, antirrebote 50 ms y arranque seguro. | 🟢 | Implementado (`app.c`, `task_*.c`). | A completar |
-| RNF08, RNF10 | Montaje final sobre placa rígida y cumplimiento eléctrico/protocolar (SPI, I²C, 3,3 V / 5 V). | 🟡 | Configurado en drivers y CubeMX. | A completar |
+| RNF08 | Montaje final sobre placa rígida con conexiones fijadas. | 🟡 | N/A (requisito físico). | Montado sobre placa perforada soldada (Sec. 3.3); verificación integral **a completar** |
+| RNF10 | Cumplimiento eléctrico y protocolar (SPI, I²C, 3,3 V / 5 V). | 🟡 | Configurado en drivers y CubeMX. | A completar |
 
 ### 2.2 Casos de uso
 
@@ -101,9 +102,9 @@ La Tabla 2.1 resume los requisitos funcionales (RF) y no funcionales (RNF), dife
 
 - **NUCLEO-F103RB (`STM32F103RBT6`):** 128 KiB Flash, 20 KiB SRAM. Reloj configurado por HSI/2 × PLL 16 a **64 MHz** (`SYSCLK`, `HCLK`, `APB2`), `APB1` a **32 MHz** (64 MHz en timers) y `ADC` a **10,67 MHz** ([`main.c`](tdse-tpf_code/Core/Src/main.c)).
 - **Joystick analógico (3,3 V):** conectado a `PB0` (`ADC1_IN8`, eje X) y `PB1` (`ADC1_IN9`, eje Y) con `ADC1` en modo *Scan* continuo y **DMA1 Channel 1** circular. [`joystick.c`](tdse-tpf_code/app/src/joystick.c) aplica calibración, filtro IIR (`/4`), umbrales `< 1200` / `> 2800` sobre centro nominal `2048`, histéresis (`< 1500` / `> 2500`) y validación temporal de **30 ms** cada 10 ms. *Calibración empírica del centro:* **a completar**.
-- **2× Matrices LED 8×8 (`MAX7219`):** conforman un tablero de **16×8** controlado por **SPI1** a **2,0 Mbit/s** (`PA5` SCK, `PA7` MOSI, `PA4` `selection_sc`/CS), transmitiendo 4 bytes por fila (módulo lejano columnas `0–7`, cercano `8–15`) con intensidad `3/15`. Según [conecciones.md](conecciones.md), se emplea un buffer **74HCT125** para adaptar niveles de 3,3 V a 5 V.
+- **2× Matrices LED 8×8 (`MAX7219`):** conforman un tablero de **16×8** usando módulos de matriz `NH1088AS` controlados por **SPI1** a **2,0 Mbit/s** (`PA5` SCK, `PA7` MOSI, `PA4` `selection_sc`/CS), transmitiendo 4 bytes por fila (módulo lejano columnas `0–7`, cercano `8–15`) con intensidad `3/15`. Aunque en [conecciones.md](conecciones.md) se preveía un `74HCT125`, en la placa soldada se montó un buffer cuádruple **`HD74HC125P`** en zócalo DIP-14 para el acondicionamiento de señales SPI.
 - **Pantalla LCD 16×2 (HD44780):** interfaz **paralela de 4 bits por GPIO** en `D4`–`D9` (`PB5`, `PB4`, `PB10`, `PA8`, `RS=PA9`, `EN=PC7`), sin bus I²C. [`lcd.c`](tdse-tpf_code/app/src/lcd.c) ejecuta inicialización y refresco diferencial carácter a carácter de forma no bloqueante. *Modelo exacto y ajuste de contraste:* **a completar**.
-- **Pulsadores y control de fuente:** `SOUND` (`PB12`) y `PAUSE` (`PB13`) con *pull-up* interno y antirrebote de **50 ms**. `PA0` (`CN_FUENTE`, lógica activa en baja) inicia apagada en nivel alto (`POWER_CONTROL_Init()`) y se habilita en nivel bajo al iniciar `task_actuator_init()`, aguardando 80 ms no bloqueantes antes de inicializar los MAX7219.
+- **Pulsadores y control de fuente:** `SOUND` (`PB12`) y `PAUSE` (`PB13`) con *pull-up* interno y antirrebote de **50 ms**. `PA0` (`CN_FUENTE`, lógica activa en baja) comanda mediante transistor la habilitación (`ON/OFF`) de un regulador DC-DC *step-down* **LM2596**: inicia apagado en nivel alto (`POWER_CONTROL_Init()`) y se habilita en nivel bajo al iniciar `task_actuator_init()`, aguardando 80 ms no bloqueantes antes de inicializar los MAX7219.
 - **Buzzer PWM:** `PA1` (`TIM2_CH2`) con frecuencia variable entre 100 Hz y 5000 Hz (50 % *duty cycle*) y temporización no bloqueante en [`buzzer.c`](tdse-tpf_code/app/src/buzzer.c).
 - **EEPROM AT24C256C:** 32 KiB en **I²C1** (`PB8` SCL, `PB9` SDA, 100 kHz, dirección `0x50`) con interrupciones y espera de ciclo interno de 6 ms sin bloqueo (`EEPROM_Task()`). Si no responde, opera con valores por defecto en RAM.
 - **Bluetooth HM-10 y LEDs indicadores:** `USART2` (`PA2`/`PA3`, 115200 bps) está inicializado en `main.c`, pero tanto el protocolo HM-10 como los LEDs indicadores externos quedan **a completar**.
@@ -191,8 +192,8 @@ En visualización, `task_actuator` transmite por SPI1 solo cuando cambia `last_f
 | :--- | :--- | :--- | :--- | :--- |
 | EEPROM `SCL` / `SDA` | `PB8` / `PB9` | D15 / D14 | `I2C1` (100 kHz) | AT24C256C (dir. `0x50`) |
 | Buzzer | `PA1` | A1 | `TIM2_CH2` (PWM) | 100–5000 Hz, 50 % duty |
-| Control de fuente (`CN_FUENTE`) | `PA0` | A0 | GPIO Output | Activo en baja (inicia HIGH apagado; habilita en init) |
-| Matrices 16×8 (`SCK`, `MOSI`, `CS`) | `PA5`, `PA7`, `PA4` | D13, D11, A2 | `SPI1` (2 Mbit/s) | Adaptar 3,3 V → 5 V (74HCT125) |
+| Control de fuente (`CN_FUENTE`) | `PA0` | A0 | GPIO Output | Activo en baja; comanda pin `ON/OFF` del buck `LM2596` vía transistor |
+| Matrices 16×8 (`SCK`, `MOSI`, `CS`) | `PA5`, `PA7`, `PA4` | D13, D11, A2 | `SPI1` (2 Mbit/s) | Buffer cuádruple `HD74HC125P` en zócalo DIP-14 |
 | `SPI1_MISO` | `PA6` | D12 | `SPI1_MISO` | Reservado por CubeMX (sin uso) |
 | Joystick X / Y | `PB0` / `PB1` | A3 / CN10-24 | `ADC1_IN8` / `IN9` | Alimentar a **3,3 V** |
 | Botones `SOUND` / `PAUSE` | `PB12` / `PB13` | CN10-16 / CN10-30 | GPIO Input (Pull-Up) | Activos en bajo |
@@ -201,7 +202,22 @@ En visualización, `task_actuator` transmite por SPI1 solo cuando cambia `last_f
 | UART (`USART2`) | `PA2` / `PA3` | ST-Link VCP | `USART2` (115200 bps) | HM-10 **a completar** |
 | Botón `B1` / SWD | `PC13` / `PA13, PA14, PB3` | Nucleo / ST-Link | `EXTI13` / SWD | `B1` sin uso en app; SWD depuración |
 
-**Figura 3.3: Esquema eléctrico definitivo y fotografías del montaje.** **A completar** (esquemático final y fotografías del prototipo).
+#### Montaje físico sobre placa perforada rígida
+
+Los periféricos y etapas de interfaz se implementaron soldados sobre una placa experimental perforada rígida (sin *protoboard* ni módulos sueltos), integrando el joystick analógico, la pantalla LCD 16×2, las dos matrices LED 8×8 (`NH1088AS` + `MAX7219`), el módulo regulador *step-down* `LM2596` controlado por `CN_FUENTE`, el buffer `HD74HC125P` en zócalo DIP-14, el módulo EEPROM `AT24C256`, el buzzer piezoeléctrico y los dos pulsadores de control.
+
+<div align="center">
+
+| Vista general de la placa soldada | LCD 16×2 y matrices 8×8 (MAX7219) |
+| :---: | :---: |
+| <img width="380" alt="Vista general de la placa perforada soldada" src="img/placa_general.jpg" /> | <img width="380" alt="Detalle de LCD 16x2 y matrices MAX7219" src="img/placa_lcd_matrices.jpg" /> |
+| **Regulador DC-DC LM2596 (`CN_FUENTE`)** | **Buffer `HD74HC125P`, EEPROM I²C y pulsadores** |
+| <img width="380" alt="Detalle de fuente buck LM2596" src="img/placa_fuente_buck.jpg" /> | <img width="380" alt="Detalle de HD74HC125P, EEPROM y pulsadores" src="img/placa_buffer_eeprom_botones.jpg" /> |
+
+<p><em>Figura 3.3: Registro fotográfico del montaje físico soldado sobre placa perforada rígida (detalle adicional del display <code>NH1088AS</code> y buzzer en <a href="img/placa_matriz_buzzer.jpg">placa_matriz_buzzer.jpg</a>).</em></p>
+</div>
+
+**Esquemático eléctrico definitivo:** **A completar.**
 
 ### 3.4 Video y demostración
 
@@ -224,7 +240,7 @@ En visualización, `task_actuator` transmite por SPI1 solo cuando cambia `last_f
 | PF08–PF09 | Matrices 16×8 y LCD 16×2 (`D4`–`D9`) | Mapeo correcto en ambas matrices 8×8 e inicialización/texto limpio en LCD. | Implementado | A completar |
 | PF10 | Buzzer PWM | Tonos diferenciados (`1200 Hz`, `220 Hz`, `1800 Hz`) no bloqueantes. | Implementado | A completar |
 | PF11 | Persistencia EEPROM | Recuperación de `high_score`, `last_score`, `games_played` y `sound_enabled` tras reinicio. | Implementado | A completar |
-| PF12 | Adaptación 74HCT125 y `CN_FUENTE` | Niveles de 5 V válidos en MAX7219, 3,3 V en joystick y conmutación estable. | Implementado | A completar |
+| PF12 | Adaptación `HD74HC125P` y `CN_FUENTE` (`LM2596`) | Medir niveles lógicos en MAX7219, 3,3 V en joystick y conmutación de 5 V. | Implementado | A completar |
 | PF13 | `SETUP`, LEDs externos y Bluetooth | Flujo completo de configuración, señalización y enlace UART. | **A completar** | A completar |
 
 ### 4.2 Pruebas de integración
@@ -278,5 +294,6 @@ El proyecto cuenta con contadores **DWT** en `app.c` (`task_dta_list[0..2]` y `g
 [5] Maxim Integrated / Analog Devices. *MAX7219/MAX7221 Datasheet*. **A completar (URL).**  
 [6] Microchip Technology. *AT24C256C I²C Serial EEPROM Datasheet*. **A completar (URL).**  
 [7] Hitachi. *HD44780U LCD Controller/Driver Datasheet*. **A completar (URL).**  
-[8] Texas Instruments / Nexperia. *74HCT125 Quadruple Bus Buffer Gate*. **A completar (URL).**  
-[9] Hojas de datos del módulo joystick y del módulo Bluetooth HM-10. **A completar.**
+[8] Texas Instruments / Hitachi. *74HC125 / HD74HC125P Quadruple Bus Buffer Gate with 3-State Outputs*. **A completar (URL).**  
+[9] Texas Instruments. *LM2596 SIMPLE SWITCHER Power Converter 150-kHz 3-A Step-Down Voltage Regulator*. **A completar (URL).**  
+[10] Hojas de datos del módulo joystick y del módulo Bluetooth HM-10. **A completar.**
