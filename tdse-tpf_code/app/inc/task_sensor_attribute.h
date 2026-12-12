@@ -44,7 +44,9 @@ typedef enum task_sensor_id
 typedef struct
 {
     task_sensor_id_t identifier;
-    bool (*is_pressed)(void);
+    GPIO_TypeDef *gpio_port;
+    uint16_t pin;
+    GPIO_PinState pressed;
     uint32_t tick_max;
 
     task_system_ev_t signal_up;

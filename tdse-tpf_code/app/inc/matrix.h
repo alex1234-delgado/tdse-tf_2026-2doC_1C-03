@@ -21,9 +21,6 @@ typedef enum
 
 } MATRIX_LED_STATE;
 
-/* Asegura líneas de control SPI (CS/LOAD) en reposo antes de habilitar 5 V */
-void MATRIX_BusIdle(void);
-
 /* Inicialización del módulo */
 void MATRIX_Init(void);
 
@@ -43,9 +40,6 @@ void MATRIX_Update(void);
 
 /* Control de intensidad */
 void MATRIX_SetBrightness(uint8_t intensity);
-
-/* Reasegura registros de control de ambos MAX7219 */
-void MATRIX_RefreshConfig(uint8_t intensity);
 
 #endif
 

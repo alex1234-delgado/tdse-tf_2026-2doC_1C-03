@@ -34,29 +34,6 @@
      *==========================================================*/
 
     /*
-     * Espera breve en microsegundos usando DWT (sin reiniciar CYCCNT)
-     * para garantizar tiempos de setup/hold de CS/LOAD a traves del 74HCT125.
-     */
-    static void MATRIX_DelayUs(uint32_t us)
-    {
-        uint32_t cycles = (SystemCoreClock / 1000000U) * us;
-
-        if ((DWT->CTRL & DWT_CTRL_CYCCNTENA_Msk) != 0U)
-        {
-            uint32_t start = DWT->CYCCNT;
-            while ((uint32_t)(DWT->CYCCNT - start) < cycles)
-            {
-            }
-        }
-        else
-        {
-            for (volatile uint32_t i = 0U; i < (cycles / 4U); i++)
-            {
-            }
-        }
-    }
-
-    /*
      * Transmite dos palabras de 16 bits a los MAX7219.
      *
      * La primera palabra llega al dispositivo mas alejado.
@@ -77,7 +54,6 @@
         HAL_GPIO_WritePin(selection_sc_GPIO_Port,
                           selection_sc_Pin,
                           GPIO_PIN_RESET);
-        MATRIX_DelayUs(1U);
 
         HAL_StatusTypeDef status =
             HAL_SPI_Transmit(&hspi1,
@@ -85,11 +61,9 @@
                              4,
                              MATRIX_SPI_TIMEOUT);
 
-        MATRIX_DelayUs(1U);
         HAL_GPIO_WritePin(selection_sc_GPIO_Port,
                           selection_sc_Pin,
                           GPIO_PIN_SET);
-        MATRIX_DelayUs(1U);
 
         return status;
     }
@@ -140,26 +114,10 @@
      *==========================================================*/
 
     /*
-     * Coloca la linea CS/LOAD en estado inactivo ALTO.
-     */
-    void MATRIX_BusIdle(void)
-    {
-        HAL_GPIO_WritePin(selection_sc_GPIO_Port,
-                          selection_sc_Pin,
-                          GPIO_PIN_SET);
-    }
-
-    /*
      * Inicializa los dos controladores MAX7219.
      */
     void MATRIX_Init(void)
     {
-        /* Asegurar CS/LOAD en estado inactivo ALTO antes de transmitir */
-        HAL_GPIO_WritePin(selection_sc_GPIO_Port,
-                          selection_sc_Pin,
-                          GPIO_PIN_SET);
-        MATRIX_DelayUs(2U);
-
         /* Inicializar buffer logico */
         for (size_t row = 0; row < MATRIX_ROWS; row++)
         {
@@ -169,12 +127,7 @@
             }
         }
 
-        /* Vaciar posibles bits espurios de encendido en los 32 bits en cascada */
-        MATRIX_SendCommand(MAX7219_REG_NOOP, 0x00);
-        MATRIX_SendCommand(MAX7219_REG_NOOP, 0x00);
-
-        /* Configurar ambos MAX7219 (doble pasada para garantizar sincronismo) */
-        MATRIX_ConfigureDevices();
+        /* Configurar ambos MAX7219 */
         MATRIX_ConfigureDevices();
 
         /* Limpiar registros fisicos */
@@ -281,24 +234,6 @@
         }
 
         MATRIX_SendCommand(MAX7219_REG_INTENSITY, intensity);
-    }
-
-    /*
-     * Reasegura los registros de operacion normal de ambos MAX7219
-     * sin borrar el buffer de imagen.
-     */
-    void MATRIX_RefreshConfig(uint8_t intensity)
-    {
-        if (intensity > 15U)
-        {
-            intensity = 15U;
-        }
-
-        MATRIX_SendCommand(MAX7219_REG_DISPLAY_TEST, 0x00);
-        MATRIX_SendCommand(MAX7219_REG_DECODE_MODE, 0x00);
-        MATRIX_SendCommand(MAX7219_REG_SCAN_LIMIT, 0x07);
-        MATRIX_SendCommand(MAX7219_REG_INTENSITY, intensity);
-        MATRIX_SendCommand(MAX7219_REG_SHUTDOWN, 0x01);
     }
 
 
