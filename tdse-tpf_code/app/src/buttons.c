@@ -1,5 +1,6 @@
 
 #include "main.h"
+#include "board.h"
 #include "buttons.h"
 
 /*
@@ -20,11 +21,11 @@ void BUTTONS_Init(void)
 
 bool BUTTONS_IsPausePressed(void)
 {
-    return (HAL_GPIO_ReadPin(GPIOB, PAUSE_Pin) == GPIO_PIN_RESET);
+    return (HAL_GPIO_ReadPin(BTN_ST_PA_PORT, BTN_ST_PA_PIN) == BTN_ST_PA_PRESSED);
 }
 
 bool BUTTONS_IsSoundPressed(void)
 {
-    return (HAL_GPIO_ReadPin(GPIOB, SOUND_Pin) == GPIO_PIN_RESET);
+    return (HAL_GPIO_ReadPin(BTN_SOUND_PORT, BTN_SOUND_PIN) == BTN_SOUND_PRESSED);
 }
 

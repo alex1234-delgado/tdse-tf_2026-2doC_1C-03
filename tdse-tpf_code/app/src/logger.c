@@ -66,13 +66,13 @@ int logger_msg_len;
 #if 1 == LOGGER_CONFIG_USE_SEMIHOSTING
 void logger_log_print_(char* const msg)
 {
-	printf(msg);
+	fputs(msg, stdout);
 	fflush(stdout);
 }
 #else
 void logger_log_print_(char* const msg)
 {
-    return;
+	(void)msg;
 }
 #endif
 
