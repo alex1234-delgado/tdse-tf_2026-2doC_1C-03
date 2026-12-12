@@ -254,6 +254,19 @@ HAL_StatusTypeDef EEPROM_Init(void)
 
     status = EEPROM_WaitReady();
 
+    /*
+     * Si el periférico I2C1 del STM32F103 quedó con el flag BUSY retenido
+     * tras un reset en caliente, reiniciar el periférico una vez y reintentar.
+     */
+    if (status == HAL_BUSY)
+    {
+        (void)HAL_I2C_DeInit(&hi2c1);
+        if (HAL_I2C_Init(&hi2c1) == HAL_OK)
+        {
+            status = EEPROM_WaitReady();
+        }
+    }
+
     if (status == HAL_OK)
     {
         eeprom_async_state = EEPROM_ASYNC_IDLE;

@@ -7,6 +7,7 @@
 #include "task_system_interface.h"
 
 #include "joystick.h"
+#include "buttons.h"
 
 /* Macros ------------------------------------------------*/
 
@@ -19,9 +20,7 @@ static const task_sensor_cfg_t task_sensor_cfg_list[] =
 {
     {
         ID_BTN_PAUSE,
-        GPIOB,
-        PAUSE_Pin,
-        GPIO_PIN_RESET,
+        BUTTONS_IsPausePressed,
         TASK_SENSOR_BUTTON_DEBOUNCE_MS,
         EV_SYS_PAUSE_RELEASED,
         EV_SYS_PAUSE_PRESSED
@@ -29,9 +28,7 @@ static const task_sensor_cfg_t task_sensor_cfg_list[] =
 
     {
         ID_BTN_SOUND,
-        GPIOB,
-        SOUND_Pin,
-        GPIO_PIN_RESET,
+        BUTTONS_IsSoundPressed,
         TASK_SENSOR_BUTTON_DEBOUNCE_MS,
         EV_SYS_SOUND_RELEASED,
         EV_SYS_SOUND_PRESSED
@@ -52,6 +49,7 @@ static void task_sensor_joystick_update(void);
 
 void task_sensor_init(void)
 {
+    BUTTONS_Init();
     JOYSTICK_Init();
 
     for (size_t i = 0; i < TASK_SENSOR_BUTTON_COUNT; i++)
@@ -94,15 +92,12 @@ static void task_sensor_button_statechart(uint32_t index)
     const task_sensor_cfg_t *cfg;
     task_sensor_dta_t *dta;
 
-    GPIO_PinState pin_state;
     bool button_pressed;
 
     cfg = &task_sensor_cfg_list[index];
     dta = &task_sensor_dta_list[index];
 
-    pin_state = HAL_GPIO_ReadPin(cfg->gpio_port, cfg->pin);
-
-    button_pressed = (pin_state == cfg->pressed);
+    button_pressed = (cfg->is_pressed != NULL) ? cfg->is_pressed() : false;
 
     dta->event = EV_BTN_NONE;
 

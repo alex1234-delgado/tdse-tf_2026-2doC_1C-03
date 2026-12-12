@@ -17,6 +17,7 @@
  * --------------------------------------------------------- */
 
 #define TASK_ACTUATOR_MATRIX_BRIGHTNESS    3U
+#define TASK_ACTUATOR_POWER_STABILIZE_MS  80U
 
 /* ---------------------------------------------------------
  * Configuracion del buzzer
@@ -33,6 +34,9 @@
 
 static bool task_actuator_buzzer_ready = false;
 static uint16_t task_actuator_last_score = 0U;
+
+static bool task_actuator_matrix_ready = false;
+static uint32_t task_actuator_power_ready_tick = 0U;
 
 /* ---------------------------------------------------------
  * Variables globales del módulo
@@ -75,19 +79,24 @@ static void task_actuator_lcd_update(task_system_st_t system_state);
 
 void task_actuator_init(void)
 {
-	POWER_CONTROL_Init();
+    /* Asegurar CS/LOAD del MAX7219 en reposo ALTO antes de habilitar los 5 V */
+    MATRIX_BusIdle();
 
-	POWER_CONTROL_Enable();
-    /* Inicializar matriz MAX7219 */
-    MATRIX_Init();
+    POWER_CONTROL_Init();
+    POWER_CONTROL_Enable();
 
-    MATRIX_SetBrightness(TASK_ACTUATOR_MATRIX_BRIGHTNESS);
-
-    MATRIX_Clear();
+    /*
+     * La inicialización SPI de los MAX7219 se difiere de forma no bloqueante
+     * hasta que la fuente externa de 5 V se estabilice por completo.
+     */
+    task_actuator_matrix_ready = false;
+    task_actuator_power_ready_tick =
+        HAL_GetTick() + TASK_ACTUATOR_POWER_STABILIZE_MS;
 
     task_actuator_buzzer_ready = BUZZER_Init();
     task_actuator_last_score = 0U;
-    /* Inicializar LCD 16x2 */
+
+    /* Inicializar LCD 16x2 (posee su propia espera inicial no bloqueante) */
     LCD_Init();
 
     task_actuator_lcd_valid = false;
@@ -95,7 +104,7 @@ void task_actuator_init(void)
     task_actuator_lcd_last_state = TASK_SYSTEM_STATE_MENU;
 
     /* Inicializar estructura de datos */
-    task_actuator_dta.state = ST_ACTUATOR_BLANK;
+    task_actuator_dta.state = ST_ACTUATOR_WAIT_POWER;
 
     task_actuator_dta.last_system_state =
         TASK_SYSTEM_STATE_MENU;
@@ -136,13 +145,36 @@ void task_actuator_update(void)
      */
     task_actuator_sound_update(system_state);
     task_actuator_lcd_update(system_state);
-    task_actuator_statechart(system_state);
+
+    if (!task_actuator_matrix_ready)
+    {
+        if ((int32_t)(HAL_GetTick() - task_actuator_power_ready_tick) >= 0)
+        {
+            MATRIX_Init();
+            MATRIX_SetBrightness(TASK_ACTUATOR_MATRIX_BRIGHTNESS);
+            MATRIX_Clear();
+
+            task_actuator_dta.frame_valid = false;
+            task_actuator_matrix_ready = true;
+        }
+    }
+
+    if (task_actuator_matrix_ready)
+    {
+        if (system_state != task_actuator_dta.last_system_state)
+        {
+            MATRIX_RefreshConfig(TASK_ACTUATOR_MATRIX_BRIGHTNESS);
+            task_actuator_dta.frame_valid = false;
+        }
+
+        task_actuator_statechart(system_state);
+    }
 
     task_actuator_dta.last_system_state = system_state;
     if (task_actuator_buzzer_ready)
-        {
-            BUZZER_Task();
-        }
+    {
+        BUZZER_Task();
+    }
     LCD_Task();
 }
 

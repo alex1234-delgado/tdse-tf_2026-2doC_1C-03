@@ -73,7 +73,7 @@ static uint16_t JOYSTICK_Filter(uint16_t previous,
     {
         result = 0;
     }
-    else if (result > JOYSTICK_ADC_MAX)
+    else if (result > (int32_t)JOYSTICK_ADC_MAX)
     {
         result = JOYSTICK_ADC_MAX;
     }
@@ -200,11 +200,6 @@ static void JOYSTICK_UpdateDirection(void)
         }
     }
 
-    if (candidate_elapsed_ms >= JOYSTICK_VALIDATION_TIME_MS)
-    {
-        direction = candidate_direction;
-    }
-
     /*
      * Se acepta únicamente después de 30 ms
      * de estabilidad.
@@ -250,6 +245,16 @@ void JOYSTICK_Init(void)
                           2U) != HAL_OK)
     {
         return;
+    }
+
+    /*
+     * El muestreo se consulta cada 10 ms desde JOYSTICK_Task().
+     * Se deshabilitan las interrupciones HT y TC del DMA circular para evitar
+     * ~150.000 IRQs/s innecesarias mientras el hardware DMA actualiza adc_buffer.
+     */
+    if (hadc1.DMA_Handle != NULL)
+    {
+        __HAL_DMA_DISABLE_IT(hadc1.DMA_Handle, DMA_IT_HT | DMA_IT_TC);
     }
 
     initialized = 1U;
