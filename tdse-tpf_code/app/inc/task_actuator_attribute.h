@@ -15,8 +15,7 @@ extern "C" {
 /* Estados internos de la tarea de actuadores */
 typedef enum
 {
-    ST_ACTUATOR_WAIT_POWER = 0,
-    ST_ACTUATOR_BLANK,
+    ST_ACTUATOR_BLANK = 0,
     ST_ACTUATOR_DISPLAY
 
 } task_actuator_st_t;
